@@ -1,6 +1,6 @@
 :root {
   color-scheme: dark;
-  --background: #080808;
+  --background: #111111;
   --panel: #111111;
   --panel-hover: #1a1a1a;
   --border: #282828;
@@ -28,7 +28,7 @@ body {
   min-height: 100svh;
   overflow: hidden;
   color: var(--text);
-  background: radial-gradient(ellipse at center, #101010 0, #090909 48%, #070707 100%);
+  background: #111111;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -589,4 +589,77 @@ button:focus-visible {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
   }
+}
+
+/* =================== Layout (monochrome) + Madium-style background =================== */
+:root { --mx: 50vw; --my: 50vh; }
+
+.topography { z-index: 1; }
+.vignette {
+  position: fixed; z-index: 1; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(560px 320px at 50% calc(50% - 56px), rgb(255 255 255 / 5%), transparent 72%),
+    radial-gradient(125% 95% at 50% 50%, transparent 52%, rgb(0 0 0 / 42%) 100%);
+}
+.app-shell { z-index: 2; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+.home-content {
+  --px: 0; --py: 0;
+  transform: translate3d(calc(var(--px) * -8px), calc(var(--py) * -6px), 0);
+  transition: transform 450ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.home-content h1 {
+  margin-bottom: 8px;
+  font-size: clamp(38px, 6vw, 52px);
+  animation: rise 700ms 100ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.tagline {
+  margin: 0 0 26px; color: #8a8a8a; font-size: 13px;
+  animation: rise 700ms 180ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.download-button {
+  --tx: 0px; --ty: 0px;
+  position: relative; overflow: hidden;
+  transform: translate(var(--tx), var(--ty));
+  transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1), background 180ms ease, border-color 180ms ease;
+  animation: rise 700ms 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.download-button::after {
+  position: absolute; inset: 0; content: "";
+  background: radial-gradient(110px circle at var(--sx, 50%) var(--sy, 50%), rgba(255,255,255,0.12), transparent 70%);
+  opacity: 0; transition: opacity 200ms ease;
+}
+.download-button:hover { transform: translate(var(--tx), calc(var(--ty) - 1px)); }
+.download-button:hover::after { opacity: 1; }
+.download-button:active { transform: translate(var(--tx), var(--ty)) scale(0.97); }
+.download-button svg, .download-button span { position: relative; z-index: 1; }
+
+.quick-links { animation: rise 700ms 340ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+.detail-content .info-card, .detail-content .guide-list li, .detail-content .faq-item {
+  position: relative; overflow: hidden;
+  transition: border-color 200ms ease, transform 200ms ease, background 200ms ease;
+}
+.detail-content .guide-list li::after, .detail-content .faq-item::after {
+  position: absolute; inset: 0; content: ""; pointer-events: none;
+  background: radial-gradient(240px circle at var(--sx, 50%) var(--sy, 50%), rgba(255,255,255,0.06), transparent 70%);
+  opacity: 0; transition: opacity 220ms ease;
+}
+.detail-content .guide-list li:hover, .detail-content .faq-item:hover { border-color: #444; transform: translateY(-1px); }
+.detail-content .guide-list li:hover::after, .detail-content .faq-item:hover::after { opacity: 1; }
+.detail-screen.is-visible .guide-list li, .detail-screen.is-visible .faq-item, .detail-screen.is-visible .detail-content > p {
+  animation: rise 550ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.detail-screen.is-visible .guide-list li:nth-child(1), .detail-screen.is-visible .faq-item:nth-of-type(1) { animation-delay: 100ms; }
+.detail-screen.is-visible .guide-list li:nth-child(2), .detail-screen.is-visible .faq-item:nth-of-type(2) { animation-delay: 170ms; }
+.detail-screen.is-visible .guide-list li:nth-child(3), .detail-screen.is-visible .faq-item:nth-of-type(3) { animation-delay: 240ms; }
+.back-button:hover { transform: translateX(-2px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .home-content h1, .tagline, .download-button, .quick-links { animation: none !important; }
 }

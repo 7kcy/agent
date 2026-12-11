@@ -208,138 +208,47 @@ window.addEventListener("popstate", () => {
 const initialPage = window.location.hash.slice(1);
 if (pages[initialPage]) showPage(initialPage, false);
 
+/* ============ Background: dot topography (topography.js) ============ */
 const canvas = document.querySelector(".topography");
-const context = canvas.getContext("2d", { alpha: true });
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-const dots = [];
-const ripples = [];
-const pointer = {
-  x: 0,
-  y: 0,
-  targetX: 0,
-  targetY: 0,
-  power: 0,
-  targetPower: 0,
-  hasPosition: false
-};
-let canvasWidth = 0;
-let canvasHeight = 0;
-let pixelRatio = 1;
-let previousFrame = 0;
+const coarse = window.matchMedia("(pointer: coarse)").matches;
+Topography.mount(canvas, { variant: "home" });
 
-function smoothstep(start, end, value) {
-  const amount = Math.max(0, Math.min(1, (value - start) / (end - start)));
-  return amount * amount * (3 - 2 * amount);
+window.addEventListener("pointermove", (e) => parallax(e.clientX, e.clientY), { passive: true });
+
+/* ============ Parallax, magnetic button, spotlight cards ============ */
+const homeContent = document.querySelector(".home-content");
+const logoHero = document.querySelector(".hero-logo");
+function parallax(x, y) {
+  if (reduceMotion || coarse) return;
+  const px = (x / window.innerWidth - 0.5) * 2;
+  const py = (y / window.innerHeight - 0.5) * 2;
+  homeContent.style.setProperty("--px", px.toFixed(3));
+  homeContent.style.setProperty("--py", py.toFixed(3));
 }
 
-function resizeCanvas() {
-  canvasWidth = window.innerWidth;
-  canvasHeight = window.innerHeight;
-  pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
-  canvas.width = Math.round(canvasWidth * pixelRatio);
-  canvas.height = Math.round(canvasHeight * pixelRatio);
-  context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-
-  dots.length = 0;
-  const spacing = canvasWidth < 560 ? 15 : 17;
-  for (let y = spacing / 2; y < canvasHeight; y += spacing) {
-    for (let x = spacing / 2; x < canvasWidth; x += spacing) {
-      dots.push({ x, y });
-    }
-  }
-
-  if (reduceMotion) drawBackground(0);
+if (!reduceMotion && !coarse) {
+  document.querySelectorAll(".download-button").forEach((magnet) => {
+  magnet.addEventListener("pointermove", (e) => {
+    const r = magnet.getBoundingClientRect();
+    const dx = e.clientX - (r.left + r.width / 2);
+    const dy = e.clientY - (r.top + r.height / 2);
+    magnet.style.setProperty("--tx", `${dx * 0.18}px`);
+    magnet.style.setProperty("--ty", `${dy * 0.28}px`);
+  });
+  magnet.addEventListener("pointerleave", () => {
+    magnet.style.setProperty("--tx", "0px");
+    magnet.style.setProperty("--ty", "0px");
+  });
+  });
 }
 
-function drawBackground(time) {
-  context.clearRect(0, 0, canvasWidth, canvasHeight);
-  const centerX = canvasWidth / 2;
-  const centerY = canvasHeight / 2;
-  const elapsed = reduceMotion ? 0 : time / 1000;
-  const pointerRadius = canvasWidth < 600 ? 175 : 235;
-
-  pointer.x += (pointer.targetX - pointer.x) * 0.22;
-  pointer.y += (pointer.targetY - pointer.y) * 0.22;
-  pointer.power += (pointer.targetPower - pointer.power) * 0.14;
-
-  while (ripples.length && elapsed - ripples[0].time > 1.4) ripples.shift();
-
-  for (const dot of dots) {
-    const nx = (dot.x - centerX) / canvasWidth;
-    const ny = (dot.y - centerY) / canvasHeight;
-    const radius = Math.hypot(nx * 1.65, ny * 1.65);
-    const openCenter = 0.16 + 0.84 * smoothstep(0.12, 0.48, radius);
-    const contour = Math.sin(
-      nx * 22 + Math.sin(ny * 15 - elapsed * 0.12) * 1.7 + ny * 8 + elapsed * 0.1
-    );
-    const secondary = Math.sin(nx * 9 - ny * 19 + elapsed * 0.07);
-    const terrain = 0.5 + contour * 0.28 + secondary * 0.18;
-    const visibleBand = smoothstep(-0.67, -0.39, ny) * (1 - smoothstep(0.36, 0.67, ny));
-    let alpha = (0.012 + smoothstep(0.18, 0.84, terrain) * 0.13) * openCenter * visibleBand;
-    let glow = 0;
-    let drawX = dot.x;
-    let drawY = dot.y;
-
-    if (pointer.power > 0.01) {
-      const offsetX = dot.x - pointer.x;
-      const offsetY = dot.y - pointer.y;
-      const pointerDistance = Math.hypot(offsetX, offsetY);
-
-      if (pointerDistance < pointerRadius) {
-        const influence = (1 - pointerDistance / pointerRadius) ** 2 * pointer.power;
-        glow += influence * 0.28;
-        const displacement = influence * 7;
-        const direction = pointerDistance || 1;
-        drawX += offsetX / direction * displacement;
-        drawY += offsetY / direction * displacement;
-      }
-    }
-
-    for (const ripple of ripples) {
-      const age = elapsed - ripple.time;
-      const distance = Math.hypot(dot.x - ripple.x, dot.y - ripple.y);
-      const front = age * 270;
-      const ring = Math.exp(-(((distance - front) / 25) ** 2)) * Math.max(0, 1 - age / 1.4);
-      glow += ring * 0.13;
-    }
-
-    alpha = Math.min(0.34, alpha + glow);
-    if (alpha < 0.008) continue;
-
-    const radiusSize = 0.55 + smoothstep(0.38, 0.86, terrain) * 0.42 + glow * 2.3;
-    context.beginPath();
-    context.arc(drawX, drawY, radiusSize, 0, Math.PI * 2);
-    context.fillStyle = `rgba(235, 235, 235, ${alpha})`;
-    context.fill();
-  }
-}
-
-function animateBackground(time) {
-  if (time - previousFrame >= 1000 / 30) {
-    drawBackground(time);
-    previousFrame = time;
-  }
-  requestAnimationFrame(animateBackground);
-}
-
-window.addEventListener("resize", resizeCanvas);
-window.addEventListener("pointermove", (event) => {
-  if (!pointer.hasPosition) {
-    pointer.x = event.clientX;
-    pointer.y = event.clientY;
-    pointer.hasPosition = true;
-  }
-  pointer.targetX = event.clientX;
-  pointer.targetY = event.clientY;
-  pointer.targetPower = 1;
+// cursor-following spotlight on buttons and cards
+document.addEventListener("pointermove", (e) => {
+  const el = e.target.closest(".download-button, .quick-links, .info-card, .guide-list li, .faq-item");
+  if (!el) return;
+  const r = el.getBoundingClientRect();
+  el.style.setProperty("--sx", `${e.clientX - r.left}px`);
+  el.style.setProperty("--sy", `${e.clientY - r.top}px`);
 }, { passive: true });
-window.addEventListener("pointerleave", () => {
-  pointer.targetPower = 0;
-});
-window.addEventListener("pointerdown", (event) => {
-  if (ripples.length >= 5) ripples.shift();
-  ripples.push({ x: event.clientX, y: event.clientY, time: performance.now() / 1000 });
-});
 
-resizeCanvas();
-if (!reduceMotion) requestAnimationFrame(animateBackground);

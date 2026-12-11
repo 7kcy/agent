@@ -3,20 +3,23 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#080808">
+    <meta name="theme-color" content="#111111">
     <meta name="description" content="Agent — your next run starts here.">
     <title>Agent</title>
     <link rel="icon" href="assets/agentlogo.png" type="image/png">
     <link rel="stylesheet" href="styles.css">
+    <script src="topography.js" defer></script>
     <script src="script.js" defer></script>
   </head>
   <body>
-    <canvas class="topography" aria-hidden="true"></canvas>
+        <canvas class="topography" aria-hidden="true"></canvas>
+    <div class="vignette" aria-hidden="true"></div>
 
     <main class="app-shell">
       <section class="screen home-screen is-visible" aria-labelledby="home-title">
         <div class="home-content">
           <h1 id="home-title">Agent</h1>
+          <p class="tagline">Your next run starts here.</p>
           <button class="download-button" type="button" data-page="download">
             <svg viewBox="0 0 20 20" aria-hidden="true">
               <path d="M10 2.75v9m-3.5-3.5L10 11.75l3.5-3.5M4.25 14v2.75h11.5V14"/>
